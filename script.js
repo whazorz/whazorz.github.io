@@ -2,6 +2,7 @@
   "use strict";
 
   const CONTACT_EMAIL = "whazorz.design@gmail.com";
+  const FORM_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
   const IMAGES_DIR = "images";
   const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|avif|svg|bmp|jfif|tiff?)$/i;
 
@@ -52,12 +53,16 @@
   const clientNameInput = document.getElementById("client-name");
   const clientEmailInput = document.getElementById("client-email");
   const projectBriefInput = document.getElementById("project-brief");
+  const formHoneyInput = document.getElementById("form-honey");
+  const formSubjectInput = document.getElementById("form-subject");
+  const submitBtn = document.getElementById("submit-btn");
   const formFeedback = document.getElementById("form-feedback");
   const copyEmailBtn = document.getElementById("copy-email-btn");
 
   let galleryItems = [];
   let currentColCount = getColumnCount();
   let lightboxPos = 0;
+  let isSubmitting = false;
 
   // ---------- Folder Discovery & Image Loading ----------
   function getColumnCount() {
@@ -449,9 +454,21 @@
     return activePill ? formatBudgetDisplay(activePill.dataset.budget) : "Flexible";
   }
 
+  function buildRequestSubject(designType, budgetText) {
+    return `[Design Request] ${designType} — Budget: ${budgetText}`;
+  }
+
+  function syncFormSubject() {
+    if (!formSubjectInput) return;
+    const designType = designTypeInput.value.trim() || "Design Request";
+    formSubjectInput.value = buildRequestSubject(designType, getSelectedBudgetText());
+  }
+
   function updateBudgetBadge() {
-    if (!liveBudgetBadge) return;
-    liveBudgetBadge.textContent = `Budget: ${getSelectedBudgetText()}`;
+    if (liveBudgetBadge) {
+      liveBudgetBadge.textContent = `Budget: ${getSelectedBudgetText()}`;
+    }
+    syncFormSubject();
   }
 
   function selectBudgetPreset(budgetKey) {
@@ -481,6 +498,8 @@
 
     if (syncBudget && !customBudgetInput.value.trim()) {
       selectBudgetPreset(meta.defaultBudget);
+    } else {
+      syncFormSubject();
     }
   }
 
@@ -548,18 +567,28 @@
   });
 
   // ---------- Contact Form -> whazorz.design@gmail.com ----------
-  function showFormError(message, focusEl) {
+  function showFormFeedback(kind, titleText, descText, focusEl = null) {
     formFeedback.hidden = false;
-    formFeedback.className = "form-feedback is-error";
-    formFeedback.innerHTML = `
-      <span class="feedback-title">Please complete the form</span>
-      <p class="feedback-desc" style="margin:0;">${message}</p>
-    `;
+    formFeedback.className = `form-feedback ${kind === "success" ? "is-success" : "is-error"}`;
+    formFeedback.textContent = "";
+
+    const titleEl = document.createElement("span");
+    titleEl.className = "feedback-title";
+    titleEl.textContent = titleText;
+
+    const descEl = document.createElement("p");
+    descEl.className = "feedback-desc";
+    descEl.textContent = descText;
+
+    formFeedback.appendChild(titleEl);
+    formFeedback.appendChild(descEl);
+
     if (focusEl) focusEl.focus();
   }
 
-  contactForm?.addEventListener("submit", e => {
+  contactForm?.addEventListener("submit", async e => {
     e.preventDefault();
+    if (isSubmitting) return;
 
     const name = clientNameInput.value.trim();
     const email = clientEmailInput.value.trim();
@@ -568,64 +597,131 @@
     const brief = projectBriefInput.value.trim();
 
     if (!name) {
-      showFormError("Enter your name or studio name.", clientNameInput);
+      showFormFeedback("error", "Please complete the form", "Enter your name or studio name.", clientNameInput);
       return;
     }
 
     const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     if (!emailValid) {
-      showFormError("Enter a valid reply email address.", clientEmailInput);
+      showFormFeedback("error", "Please complete the form", "Enter a valid reply email address.", clientEmailInput);
       return;
     }
 
     if (!brief) {
-      showFormError("Describe your design idea or project brief.", projectBriefInput);
+      showFormFeedback("error", "Please complete the form", "Describe your design idea or project brief.", projectBriefInput);
       return;
     }
 
-    const subject = `[Design Request] ${designType} — Budget: ${budgetText}`;
-    const bodyLines = [
-      `Name: ${name}`,
-      `Reply Email: ${email}`,
-      `Design Type: ${designType}`,
-      `Overall Budget Rate: ${budgetText}`,
-      "",
-      "Project Brief:",
-      brief
-    ];
-    const body = bodyLines.join("\n");
+    if (window.location.protocol === "file:") {
+      showFormFeedback(
+        "error",
+        "Open via web server to send",
+        `Direct form submission requires an http:// or https:// page (such as https://whazorz.github.io or a local server), not a local file:// path.`
+      );
+      return;
+    }
 
-    const encodedSubject = encodeURIComponent(subject);
-    const encodedBody = encodeURIComponent(body);
-    const mailtoUrl = `mailto:${CONTACT_EMAIL}?subject=${encodedSubject}&body=${encodedBody}`;
-    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONTACT_EMAIL)}&su=${encodedSubject}&body=${encodedBody}`;
+    const subject = buildRequestSubject(designType, budgetText);
+    const defaultBtnText = submitBtn ? submitBtn.textContent : "";
 
-    const hiddenLink = document.createElement("a");
-    hiddenLink.href = mailtoUrl;
-    hiddenLink.style.display = "none";
-    document.body.appendChild(hiddenLink);
-    hiddenLink.click();
-    hiddenLink.remove();
+    isSubmitting = true;
+    formFeedback.hidden = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Sending Request…";
+    }
 
-    formFeedback.hidden = false;
-    formFeedback.className = "form-feedback is-success";
-    formFeedback.innerHTML = `
-      <span class="feedback-title">Request prepared for ${CONTACT_EMAIL}</span>
-      <p class="feedback-desc">
-        If your mail app didn't open automatically, compose directly in Gmail or copy your formatted request below.
-      </p>
-      <div class="dispatch-actions">
-        <a class="dispatch-btn primary" href="${mailtoUrl}">Open Email App</a>
-        <a class="dispatch-btn" href="${gmailUrl}" target="_blank" rel="noopener noreferrer">Open in Gmail &nearr;</a>
-        <button type="button" class="dispatch-btn" id="copy-request-btn">Copy Brief &amp; Email</button>
-      </div>
-    `;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-    const copyRequestBtn = document.getElementById("copy-request-btn");
-    copyRequestBtn?.addEventListener("click", () => {
-      const fullCopy = `To: ${CONTACT_EMAIL}\nSubject: ${subject}\n\n${body}`;
-      copyToClipboard(fullCopy, copyRequestBtn, "Copy Brief & Email", "Copied to Clipboard!");
-    });
+    try {
+      const response = await fetch(FORM_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          design_type: designType,
+          budget: budgetText,
+          brief,
+          _subject: subject,
+          _replyto: email,
+          _template: "table",
+          _captcha: "false",
+          _honey: formHoneyInput ? formHoneyInput.value : ""
+        }),
+        signal: controller.signal
+      });
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
+
+      const isSuccess =
+        response.ok &&
+        data &&
+        (data.success === true || String(data.success).toLowerCase() === "true");
+
+      if (!isSuccess) {
+        const apiMessage = data && typeof data.message === "string" ? data.message.trim() : "";
+        if (/activat/i.test(apiMessage)) {
+          showFormFeedback(
+            "error",
+            "Activation needed (one-time setup)",
+            `FormSubmit sent a confirmation link to ${CONTACT_EMAIL}. Open that inbox (check Spam too) and click "Activate Form" once — after that, requests send directly.`
+          );
+        } else {
+          showFormFeedback(
+            "error",
+            "Could not send request",
+            apiMessage
+              ? `${apiMessage} You can also email ${CONTACT_EMAIL} directly.`
+              : `Unable to send your request right now. Please try again or email ${CONTACT_EMAIL} directly.`
+          );
+        }
+        return;
+      }
+
+      showFormFeedback(
+        "success",
+        `Request sent to ${CONTACT_EMAIL}`,
+        `Thank you, ${name}. Your ${designType} request (${budgetText}) has been delivered — expect a reply at ${email}.`
+      );
+
+      clientNameInput.value = "";
+      clientEmailInput.value = "";
+      projectBriefInput.value = "";
+      customBudgetInput.value = "";
+      if (formHoneyInput) formHoneyInput.value = "";
+      selectDesignType("poster", true);
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        showFormFeedback(
+          "error",
+          "Request timed out",
+          `The mail service took too long to respond. Please try again or email ${CONTACT_EMAIL} directly.`
+        );
+      } else {
+        showFormFeedback(
+          "error",
+          "Network error",
+          `Could not reach the mail service. Check your connection and try again, or email ${CONTACT_EMAIL} directly.`
+        );
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      isSubmitting = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = defaultBtnText;
+      }
+    }
   });
 
   // ---------- Init ----------

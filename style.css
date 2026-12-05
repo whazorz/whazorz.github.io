@@ -640,6 +640,16 @@ textarea {
   transform: translateY(1px);
 }
 
+.submit-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
+}
+
+.honeypot-field {
+  display: none !important;
+}
+
 .form-subnote {
   margin: 0;
   font-size: 12.5px;
@@ -678,44 +688,9 @@ textarea {
 }
 
 .feedback-desc {
-  margin: 0 0 12px;
+  margin: 0;
   opacity: 0.92;
   color: var(--text-primary);
-}
-
-.dispatch-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.dispatch-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--text-primary);
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.16s ease;
-}
-
-.dispatch-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.dispatch-btn.primary {
-  background: var(--text-primary);
-  color: var(--accent-ink);
-  border-color: var(--text-primary);
-}
-
-.dispatch-btn.primary:hover {
-  opacity: 0.9;
 }
 
 /* ---------- Footer ---------- */
