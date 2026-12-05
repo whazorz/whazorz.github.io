@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WHAZORZ GRAPHICS — Black Portfolio &amp; Visual Design</title>
+  <meta name="description" content="Whazorz Graphics portfolio — graphic design, posters, brand marks, and custom visual artwork. Request a design directly via whazorz.design@gmail.com." />
+  <link rel="icon" href="logo.png" type="image/png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <main id="top">
+
+    <!-- Centered Logo Showcase (No Top Menu Bar) -->
+    <section class="hero-stage" aria-labelledby="brand-heading">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-centerpiece">
+        <div class="center-logo-frame">
+          <img src="logo.png" alt="Whazorz Graphics" class="hero-logo-img" />
+        </div>
+        <span class="eyebrow">WHAZORZ GRAPHICS &middot; EST. 2012</span>
+        <h1 id="brand-heading">Visual Design &amp; Graphic Art</h1>
+        <p class="hero-subtitle">Posters, brand marks &amp; custom digital visuals — built on contrast, atmosphere, and precision.</p>
+        <div class="hero-actions">
+          <a href="#gallery" class="hero-btn primary">Explore Gallery &darr;</a>
+          <a href="#request-form-card" class="hero-btn">Request a Design</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Front-Page Folder-Loaded Gallery -->
+    <section class="gallery-section" id="gallery" aria-label="Portfolio Gallery">
+      <div class="container">
+        <div class="gallery-rule">
+          <span class="rule-label">SELECTED WORKS</span>
+          <span class="rule-count" id="gallery-count">LOADING FOLDER&hellip;</span>
+        </div>
+
+        <div class="gallery-masonry" id="portfolio-gallery" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Overall Budget Rates + Contact / Design Request Form -->
+    <section class="request-section" id="request" aria-labelledby="request-heading">
+      <div class="container request-layout">
+
+        <!-- Left: Overall Budget Rate Guide & Terms -->
+        <div class="rates-panel">
+          <span class="eyebrow">COMMISSION GUIDE</span>
+          <h2 id="request-heading">Overall Budget Rates</h2>
+          <p class="section-lead">
+            Clear starting budget ranges in EUR depending on project scope and detail. Final cost is confirmed before production begins.
+          </p>
+
+          <div class="rate-list" role="list">
+            <article class="rate-item" role="listitem" data-select-type="banner" data-select-budget="15 - 25">
+              <div class="rate-info">
+                <h3>Banner &amp; Social Visual</h3>
+                <p>Channel headers, profile artwork, stream graphics &amp; single visuals</p>
+              </div>
+              <div class="rate-price">€10 – €25</div>
+            </article>
+
+            <article class="rate-item" role="listitem" data-select-type="poster" data-select-budget="25 - 50">
+              <div class="rate-info">
+                <h3>Poster &amp; Event Flyer</h3>
+                <p>Print-ready A4/A3 posters, music flyers, event &amp; promo layouts</p>
+              </div>
+              <div class="rate-price">€20 – €50</div>
+            </article>
+
+            <article class="rate-item" role="listitem" data-select-type="logo" data-select-budget="50 - 100">
+              <div class="rate-info">
+                <h3>Logo &amp; Brand Mark</h3>
+                <p>Custom emblem, monogram, typography lockup &amp; source exports</p>
+              </div>
+              <div class="rate-price">€35 – €90</div>
+            </article>
+
+            <article class="rate-item" role="listitem" data-select-type="custom" data-select-budget="100+">
+              <div class="rate-info">
+                <h3>Full Visual Pack / Custom</h3>
+                <p>Multi-asset bundles, custom art direction &amp; brand UI layouts</p>
+              </div>
+              <div class="rate-price">€100+</div>
+            </article>
+          </div>
+
+          <ul class="commission-notes">
+            <li><span>Turnaround</span><strong>2–3 business days standard</strong></li>
+            <li><span>Revisions</span><strong>Up to 2 revisions included</strong></li>
+            <li><span>Payment</span><strong>After preview approval</strong></li>
+          </ul>
+
+          <div class="direct-contact-box">
+            <div>
+              <span class="direct-label">Direct Contact</span>
+              <a href="mailto:whazorz.design@gmail.com" class="direct-email">whazorz.design@gmail.com</a>
+            </div>
+            <button type="button" class="copy-email-btn" id="copy-email-btn" aria-label="Copy email address whazorz.design@gmail.com">
+              Copy Email
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Contact & Design Request Form -->
+        <div class="form-panel" id="request-form-card">
+          <div class="form-header">
+            <div>
+              <span class="eyebrow">START A PROJECT</span>
+              <h2>Request a Design</h2>
+            </div>
+            <span class="budget-readout" id="live-budget-badge">Budget: €25 – €50</span>
+          </div>
+
+          <form id="contact-form" action="mailto:whazorz.design@gmail.com" method="post" enctype="text/plain" novalidate>
+            <div class="field-row">
+              <div class="field">
+                <label for="client-name">Your Name</label>
+                <input type="text" id="client-name" name="name" required placeholder="Studio Name" autocomplete="name" />
+              </div>
+              <div class="field">
+                <label for="client-email">Your Email</label>
+                <input type="email" id="client-email" name="email" required placeholder="you@example.com" autocomplete="email" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="design-type">Design Type</label>
+              <div class="pill-group" id="type-pills" role="radiogroup" aria-label="Design type">
+                <button type="button" class="choice-pill active" data-type="poster" data-recommended="25 - 50">Poster / Flyer</button>
+                <button type="button" class="choice-pill" data-type="logo" data-recommended="50 - 100">Logo / Brand Mark</button>
+                <button type="button" class="choice-pill" data-type="banner" data-recommended="15 - 25">Banner / Visual Art</button>
+                <button type="button" class="choice-pill" data-type="custom" data-recommended="100+">Custom Pack</button>
+              </div>
+              <input type="hidden" id="design-type" name="design_type" value="Poster / Flyer" />
+            </div>
+
+            <div class="field">
+              <div class="label-split">
+                <label for="custom-budget">Overall Budget Rate (EUR)</label>
+                <span class="helper-hint" id="rate-hint">Typical for Poster / Flyer: €20 – €50</span>
+              </div>
+              <div class="pill-group" id="budget-pills" role="radiogroup" aria-label="Overall budget rate">
+                <button type="button" class="choice-pill" data-budget="15 - 25">€15 – €25</button>
+                <button type="button" class="choice-pill active" data-budget="25 - 50">€25 – €50</button>
+                <button type="button" class="choice-pill" data-budget="50 - 100">€50 – €100</button>
+                <button type="button" class="choice-pill" data-budget="100+">€100+</button>
+              </div>
+              <input type="text" id="custom-budget" name="budget" placeholder="Or enter exact overall budget (e.g. €40)" aria-label="Custom overall budget in EUR" />
+            </div>
+
+            <div class="field">
+              <label for="project-brief">Project Brief &amp; References</label>
+              <textarea id="project-brief" name="brief" rows="4" required placeholder="Describe what you need: format/dimensions, text or dates, color mood, and links to any inspiration."></textarea>
+            </div>
+
+            <div class="form-footer">
+              <button type="submit" class="submit-btn" id="submit-btn">
+                Send Request to whazorz.design@gmail.com &rarr;
+              </button>
+              <p class="form-subnote">
+                Opens your email draft addressed to <a href="mailto:whazorz.design@gmail.com">whazorz.design@gmail.com</a> with your selected budget rate and brief pre-filled.
+              </p>
+            </div>
+
+            <div class="form-feedback" id="form-feedback" role="status" aria-live="polite" hidden></div>
+          </form>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="logo.png" alt="Whazorz Graphics" class="footer-logo-img" />
+        <p class="copyright">&copy; 2026 WHAZORZ GRAPHICS</p>
+      </div>
+      <div class="footer-links">
+        <a href="mailto:whazorz.design@gmail.com">whazorz.design@gmail.com</a>
+        <span aria-hidden="true">/</span>
+        <a href="https://twitch.tv/whazorz" target="_blank" rel="noopener noreferrer">Twitch</a>
+        <a href="https://www.youtube.com/@whazorz" target="_blank" rel="noopener noreferrer">YouTube</a>
+        <a href="https://www.facebook.com/Whazorz/" target="_blank" rel="noopener noreferrer">Facebook</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Minimal Darkroom Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Artwork preview" hidden>
+    <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+    <div class="lightbox-dialog">
+      <div class="lightbox-bar">
+        <div class="lightbox-meta">
+          <span class="lightbox-index" id="lightbox-index">01 / 11</span>
+        </div>
+        <div class="lightbox-controls">
+          <button type="button" class="lb-btn" id="lb-request" title="Request a similar design">Request Similar &rarr;</button>
+          <button type="button" class="lb-icon-btn" id="lb-prev" aria-label="Previous artwork">&larr;</button>
+          <button type="button" class="lb-icon-btn" id="lb-next" aria-label="Next artwork">&rarr;</button>
+          <button type="button" class="lb-icon-btn" id="lb-close" aria-label="Close lightbox">&times;</button>
+        </div>
+      </div>
+      <div class="lightbox-stage">
+        <img id="lightbox-img" src="" alt="" />
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
