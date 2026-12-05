@@ -2,7 +2,8 @@
   "use strict";
 
   const CONTACT_EMAIL = "whazorz.design@gmail.com";
-  const FORM_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
+  // Set this to your deployed backend/Code.gs Web App URL or backend/server.mjs URL:
+  const CONTACT_ENDPOINT = "";
   const IMAGES_DIR = "images";
   const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|avif|svg|bmp|jfif|tiff?)$/i;
 
@@ -53,8 +54,6 @@
   const clientNameInput = document.getElementById("client-name");
   const clientEmailInput = document.getElementById("client-email");
   const projectBriefInput = document.getElementById("project-brief");
-  const formHoneyInput = document.getElementById("form-honey");
-  const formSubjectInput = document.getElementById("form-subject");
   const submitBtn = document.getElementById("submit-btn");
   const formFeedback = document.getElementById("form-feedback");
   const copyEmailBtn = document.getElementById("copy-email-btn");
@@ -454,21 +453,9 @@
     return activePill ? formatBudgetDisplay(activePill.dataset.budget) : "Flexible";
   }
 
-  function buildRequestSubject(designType, budgetText) {
-    return `[Design Request] ${designType} — Budget: ${budgetText}`;
-  }
-
-  function syncFormSubject() {
-    if (!formSubjectInput) return;
-    const designType = designTypeInput.value.trim() || "Design Request";
-    formSubjectInput.value = buildRequestSubject(designType, getSelectedBudgetText());
-  }
-
   function updateBudgetBadge() {
-    if (liveBudgetBadge) {
-      liveBudgetBadge.textContent = `Budget: ${getSelectedBudgetText()}`;
-    }
-    syncFormSubject();
+    if (!liveBudgetBadge) return;
+    liveBudgetBadge.textContent = `Budget: ${getSelectedBudgetText()}`;
   }
 
   function selectBudgetPreset(budgetKey) {
@@ -498,8 +485,6 @@
 
     if (syncBudget && !customBudgetInput.value.trim()) {
       selectBudgetPreset(meta.defaultBudget);
-    } else {
-      syncFormSubject();
     }
   }
 
@@ -586,6 +571,17 @@
     if (focusEl) focusEl.focus();
   }
 
+  function resolveContactEndpoint() {
+    const configured = CONTACT_ENDPOINT.trim();
+    if (configured) return configured;
+
+    const host = window.location.hostname;
+    if (host === "localhost" || host === "127.0.0.1") {
+      return "/api/contact";
+    }
+    return "";
+  }
+
   contactForm?.addEventListener("submit", async e => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -616,12 +612,21 @@
       showFormFeedback(
         "error",
         "Open via web server to send",
-        `Direct form submission requires an http:// or https:// page (such as https://whazorz.github.io or a local server), not a local file:// path.`
+        "Direct form submission requires an http:// or https:// page rather than a local file:// path."
       );
       return;
     }
 
-    const subject = buildRequestSubject(designType, budgetText);
+    const endpoint = resolveContactEndpoint();
+    if (!endpoint) {
+      showFormFeedback(
+        "error",
+        "Contact backend not configured",
+        `Deploy backend/Code.gs (Google Apps Script) or backend/server.mjs and set CONTACT_ENDPOINT in script.js. You can also email ${CONTACT_EMAIL} directly.`
+      );
+      return;
+    }
+
     const defaultBtnText = submitBtn ? submitBtn.textContent : "";
 
     isSubmitting = true;
@@ -635,23 +640,18 @@
     const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     try {
-      const response = await fetch(FORM_ENDPOINT, {
+      const response = await fetch(endpoint, {
         method: "POST",
+        redirect: "follow",
         headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json"
+          "Content-Type": "text/plain;charset=utf-8"
         },
         body: JSON.stringify({
           name,
           email,
           design_type: designType,
           budget: budgetText,
-          brief,
-          _subject: subject,
-          _replyto: email,
-          _template: "table",
-          _captcha: "false",
-          _honey: formHoneyInput ? formHoneyInput.value : ""
+          brief
         }),
         signal: controller.signal
       });
@@ -663,28 +663,16 @@
         data = null;
       }
 
-      const isSuccess =
-        response.ok &&
-        data &&
-        (data.success === true || String(data.success).toLowerCase() === "true");
-
+      const isSuccess = response.ok && data && data.ok === true;
       if (!isSuccess) {
-        const apiMessage = data && typeof data.message === "string" ? data.message.trim() : "";
-        if (/activat/i.test(apiMessage)) {
-          showFormFeedback(
-            "error",
-            "Activation needed (one-time setup)",
-            `FormSubmit sent a confirmation link to ${CONTACT_EMAIL}. Open that inbox (check Spam too) and click "Activate Form" once — after that, requests send directly.`
-          );
-        } else {
-          showFormFeedback(
-            "error",
-            "Could not send request",
-            apiMessage
-              ? `${apiMessage} You can also email ${CONTACT_EMAIL} directly.`
-              : `Unable to send your request right now. Please try again or email ${CONTACT_EMAIL} directly.`
-          );
-        }
+        const errMessage = data && typeof data.error === "string" ? data.error.trim() : "";
+        showFormFeedback(
+          "error",
+          "Could not send request",
+          errMessage
+            ? `${errMessage} You can also email ${CONTACT_EMAIL} directly.`
+            : `Unable to send your request right now. Please try again or email ${CONTACT_EMAIL} directly.`
+        );
         return;
       }
 
@@ -698,20 +686,19 @@
       clientEmailInput.value = "";
       projectBriefInput.value = "";
       customBudgetInput.value = "";
-      if (formHoneyInput) formHoneyInput.value = "";
       selectDesignType("poster", true);
     } catch (err) {
       if (err && err.name === "AbortError") {
         showFormFeedback(
           "error",
           "Request timed out",
-          `The mail service took too long to respond. Please try again or email ${CONTACT_EMAIL} directly.`
+          `The mail server took too long to respond. Please try again or email ${CONTACT_EMAIL} directly.`
         );
       } else {
         showFormFeedback(
           "error",
           "Network error",
-          `Could not reach the mail service. Check your connection and try again, or email ${CONTACT_EMAIL} directly.`
+          `Could not reach the mail server. Check your connection and try again, or email ${CONTACT_EMAIL} directly.`
         );
       }
     } finally {

@@ -646,10 +646,6 @@ textarea {
   transform: none;
 }
 
-.honeypot-field {
-  display: none !important;
-}
-
 .form-subnote {
   margin: 0;
   font-size: 12.5px;
