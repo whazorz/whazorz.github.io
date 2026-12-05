@@ -2,6 +2,7 @@
   "use strict";
 
   const CONTACT_EMAIL = "whazorz.design@gmail.com";
+  const CONTACT_ENDPOINT = "https://script.google.com/macros/s/AKfycbzNBrytp8oLq0xx0WlBeTTZo582XauL7CozJxm3wX6KBi9bsYtMN69tduQox4oLpFxbaQ/exec";
   const IMAGES_DIR = "images";
   const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|avif|svg|bmp|jfif|tiff?)$/i;
 
@@ -48,12 +49,19 @@
   const liveBudgetBadge = document.getElementById("live-budget-badge");
   const rateHint = document.getElementById("rate-hint");
 
+  const contactForm = document.getElementById("contact-form");
+  const clientNameInput = document.getElementById("client-name");
+  const clientEmailInput = document.getElementById("client-email");
   const projectBriefInput = document.getElementById("project-brief");
+  const submitBtn = document.getElementById("submit-btn");
+  const formFeedback = document.getElementById("form-feedback");
   const copyEmailBtn = document.getElementById("copy-email-btn");
 
   let galleryItems = [];
   let currentColCount = getColumnCount();
   let lightboxPos = 0;
+  let lastSent = 0;
+  let isSubmitting = false;
 
   // ---------- Folder Discovery & Image Loading ----------
   function getColumnCount() {
@@ -541,6 +549,148 @@
 
   copyEmailBtn?.addEventListener("click", () => {
     copyToClipboard(CONTACT_EMAIL, copyEmailBtn, "Copy Email", "Copied!");
+  });
+
+  // ---------- Contact Form -> whazorz.design@gmail.com ----------
+  function showFormFeedback(kind, titleText, descText, focusEl = null) {
+    formFeedback.hidden = false;
+    formFeedback.className = `form-feedback ${kind === "success" ? "is-success" : "is-error"}`;
+    formFeedback.textContent = "";
+
+    const titleEl = document.createElement("span");
+    titleEl.className = "feedback-title";
+    titleEl.textContent = titleText;
+
+    const descEl = document.createElement("p");
+    descEl.className = "feedback-desc";
+    descEl.textContent = descText;
+
+    formFeedback.appendChild(titleEl);
+    formFeedback.appendChild(descEl);
+
+    if (focusEl) focusEl.focus();
+  }
+
+  contactForm?.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    const name = clientNameInput.value.trim();
+    const email = clientEmailInput.value.trim();
+    const designType = designTypeInput.value.trim() || "Design Request";
+    const budgetText = getSelectedBudgetText();
+    const brief = projectBriefInput.value.trim();
+
+    if (!name) {
+      showFormFeedback("error", "Please complete the form", "Enter your name or studio name.", clientNameInput);
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showFormFeedback("error", "Please complete the form", "Enter a valid reply email address.", clientEmailInput);
+      return;
+    }
+
+    if (!brief) {
+      showFormFeedback("error", "Please complete the form", "Describe your design idea or project brief.", projectBriefInput);
+      return;
+    }
+
+    if (lastSent > 0 && Date.now() - lastSent < 60000) {
+      showFormFeedback("error", "Please wait", "Please wait 1 minute before sending another request.");
+      return;
+    }
+
+    if (window.location.protocol === "file:") {
+      showFormFeedback(
+        "error",
+        "Open via web server to send",
+        "Direct form submission requires an http:// or https:// page rather than a local file:// path."
+      );
+      return;
+    }
+
+    const defaultBtnText = submitBtn ? submitBtn.textContent : "";
+    isSubmitting = true;
+    formFeedback.hidden = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Sending Request…";
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+    try {
+      const response = await fetch(CONTACT_ENDPOINT, {
+        method: "POST",
+        redirect: "follow",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          design_type: designType,
+          budget: budgetText,
+          brief
+        }),
+        signal: controller.signal
+      });
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
+
+      if (!response.ok || !data || data.ok !== true) {
+        const errMessage = data && typeof data.error === "string" ? data.error.trim() : "";
+        showFormFeedback(
+          "error",
+          "Could not send request",
+          errMessage
+            ? `${errMessage} You can also email ${CONTACT_EMAIL} directly.`
+            : `Unable to send your request right now. Please try again or email ${CONTACT_EMAIL} directly.`
+        );
+        return;
+      }
+
+      lastSent = Date.now();
+      showFormFeedback(
+        "success",
+        `Request sent to ${CONTACT_EMAIL}`,
+        `Thank you, ${name}. Your ${designType} request (${budgetText}) has been delivered — expect a reply at ${email}.`
+      );
+
+      clientNameInput.value = "";
+      clientEmailInput.value = "";
+      projectBriefInput.value = "";
+      customBudgetInput.value = "";
+      selectDesignType("poster", true);
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        showFormFeedback(
+          "error",
+          "Request timed out",
+          `The mail service took too long to respond. Please try again or email ${CONTACT_EMAIL} directly.`
+        );
+      } else {
+        showFormFeedback(
+          "error",
+          "Network error",
+          `Could not reach the mail service. Check your connection and try again, or email ${CONTACT_EMAIL} directly.`
+        );
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      isSubmitting = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = defaultBtnText;
+      }
+    }
   });
 
   // ---------- Init ----------
