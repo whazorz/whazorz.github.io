@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="style.css?v=20261206-3" />
+  <link rel="stylesheet" href="style.css?v=20261206-5" />
 </head>
 <body>
 
@@ -163,10 +163,10 @@
 
             <div class="form-footer">
               <button type="submit" class="submit-btn" id="submit-btn">
-                Send Request to whazorz.design@gmail.com &rarr;
+                Send Request &rarr;
               </button>
               <p class="form-subnote">
-                Sends your design brief directly to <a href="mailto:whazorz.design@gmail.com">whazorz.design@gmail.com</a>.
+                Submit your design brief above, or email <a href="mailto:whazorz.design@gmail.com">whazorz.design@gmail.com</a> directly.
               </p>
             </div>
 
@@ -216,6 +216,182 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261206-3"></script>
+  <script src="script.js?v=20261206-5"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBUzYdeKfD7z31uUMhIKcQsU-ImA8Aopxk",
+      authDomain: "whazorz-portfolio.firebaseapp.com",
+      projectId: "whazorz-portfolio",
+      storageBucket: "whazorz-portfolio.firebasestorage.app",
+      messagingSenderId: "23481217882",
+      appId: "1:23481217882:web:533d4a7dadd4563426b963",
+      measurementId: "G-159920MCTC"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const TARGET_EMAIL = "whazorz.design@gmail.com";
+    const contactForm = document.getElementById("contact-form");
+    const clientNameInput = document.getElementById("client-name");
+    const clientEmailInput = document.getElementById("client-email");
+    const designTypeInput = document.getElementById("design-type");
+    const customBudgetInput = document.getElementById("custom-budget");
+    const liveBudgetBadge = document.getElementById("live-budget-badge");
+    const projectBriefInput = document.getElementById("project-brief");
+    const submitBtn = document.getElementById("submit-btn");
+    const formFeedback = document.getElementById("form-feedback");
+
+    let lastSent = 0;
+    let isSubmitting = false;
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showFeedback(kind, titleText, descText, focusEl = null) {
+      formFeedback.hidden = false;
+      formFeedback.className = `form-feedback ${kind === "success" ? "is-success" : "is-error"}`;
+      formFeedback.textContent = "";
+
+      const titleEl = document.createElement("span");
+      titleEl.className = "feedback-title";
+      titleEl.textContent = titleText;
+
+      const descEl = document.createElement("p");
+      descEl.className = "feedback-desc";
+      descEl.textContent = descText;
+
+      formFeedback.appendChild(titleEl);
+      formFeedback.appendChild(descEl);
+
+      if (focusEl) focusEl.focus();
+    }
+
+    function readSelectedBudget() {
+      const badgeText = (liveBudgetBadge?.textContent || "").replace(/^Budget:\s*/i, "").trim();
+      if (badgeText) return badgeText;
+      const customVal = customBudgetInput?.value.trim();
+      return customVal || "Flexible";
+    }
+
+    contactForm?.addEventListener("submit", async e => {
+      e.preventDefault();
+      if (isSubmitting) return;
+
+      const name = clientNameInput.value.trim();
+      const email = clientEmailInput.value.trim();
+      const designType = designTypeInput?.value.trim() || "Design Request";
+      const budgetText = readSelectedBudget();
+      const brief = projectBriefInput.value.trim();
+
+      if (!name) {
+        showFeedback("error", "Please complete the form", "Enter your name or studio name.", clientNameInput);
+        return;
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showFeedback("error", "Please complete the form", "Enter a valid reply email address.", clientEmailInput);
+        return;
+      }
+
+      if (!brief) {
+        showFeedback("error", "Please complete the form", "Describe your design idea or project brief.", projectBriefInput);
+        return;
+      }
+
+      if (lastSent > 0 && Date.now() - lastSent < 60000) {
+        showFeedback("error", "Please wait", "Please wait 1 minute before sending another request.");
+        return;
+      }
+
+      const defaultBtnText = submitBtn ? submitBtn.textContent : "";
+      isSubmitting = true;
+      formFeedback.hidden = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Sending Request…";
+      }
+
+      const subject = `[Design Request] ${designType} — Budget: ${budgetText}`;
+      const textBody = [
+        "New design request from WHAZORZ GRAPHICS:",
+        "",
+        `Name: ${name}`,
+        `Reply Email: ${email}`,
+        `Design Type: ${designType}`,
+        `Overall Budget: ${budgetText}`,
+        "",
+        "Project Brief:",
+        brief
+      ].join("\n");
+
+      const htmlBody = [
+        `<div style="font-family:Arial,sans-serif;max-width:600px;line-height:1.5;color:#111">`,
+        `<h2 style="margin:0 0 12px">New Design Request</h2>`,
+        `<table style="border-collapse:collapse;width:100%;margin-bottom:16px">`,
+        `<tr><td style="padding:6px 10px;border:1px solid #ddd;font-weight:bold;width:140px">Name</td><td style="padding:6px 10px;border:1px solid #ddd">${escapeHtml(name)}</td></tr>`,
+        `<tr><td style="padding:6px 10px;border:1px solid #ddd;font-weight:bold">Reply Email</td><td style="padding:6px 10px;border:1px solid #ddd"><a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></td></tr>`,
+        `<tr><td style="padding:6px 10px;border:1px solid #ddd;font-weight:bold">Design Type</td><td style="padding:6px 10px;border:1px solid #ddd">${escapeHtml(designType)}</td></tr>`,
+        `<tr><td style="padding:6px 10px;border:1px solid #ddd;font-weight:bold">Overall Budget</td><td style="padding:6px 10px;border:1px solid #ddd">${escapeHtml(budgetText)}</td></tr>`,
+        `</table>`,
+        `<p style="margin:0 0 6px;font-weight:bold">Project Brief:</p>`,
+        `<pre style="margin:0;padding:12px;background:#f6f6f7;border:1px solid #e2e2e5;white-space:pre-wrap;font-family:inherit">${escapeHtml(brief)}</pre>`,
+        `</div>`
+      ].join("");
+
+      try {
+        await addDoc(collection(db, "mail"), {
+          to: TARGET_EMAIL,
+          replyTo: email,
+          message: {
+            subject,
+            text: textBody,
+            html: htmlBody
+          },
+          name,
+          email,
+          design_type: designType,
+          budget: budgetText,
+          brief,
+          createdAt: serverTimestamp()
+        });
+
+        lastSent = Date.now();
+        showFeedback(
+          "success",
+          `Request sent to ${TARGET_EMAIL}`,
+          `Thank you, ${name}. Your ${designType} request (${budgetText}) has been submitted — expect a reply at ${email}.`
+        );
+
+        clientNameInput.value = "";
+        clientEmailInput.value = "";
+        projectBriefInput.value = "";
+        if (customBudgetInput) customBudgetInput.value = "";
+        document.querySelector('#type-pills .choice-pill[data-type="poster"]')?.click();
+      } catch (err) {
+        console.error("Contact form error:", err);
+        showFeedback(
+          "error",
+          "Could not send request",
+          `Unable to send right now. Please try again or email ${TARGET_EMAIL} directly.`
+        );
+      } finally {
+        isSubmitting = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = defaultBtnText;
+        }
+      }
+    });
+  </script>
 </body>
 </html>

@@ -2,8 +2,6 @@
   "use strict";
 
   const CONTACT_EMAIL = "whazorz.design@gmail.com";
-  // Set this to your deployed backend/Code.gs Web App URL or backend/server.mjs URL:
-  const CONTACT_ENDPOINT = "";
   const IMAGES_DIR = "images";
   const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|avif|svg|bmp|jfif|tiff?)$/i;
 
@@ -50,18 +48,12 @@
   const liveBudgetBadge = document.getElementById("live-budget-badge");
   const rateHint = document.getElementById("rate-hint");
 
-  const contactForm = document.getElementById("contact-form");
-  const clientNameInput = document.getElementById("client-name");
-  const clientEmailInput = document.getElementById("client-email");
   const projectBriefInput = document.getElementById("project-brief");
-  const submitBtn = document.getElementById("submit-btn");
-  const formFeedback = document.getElementById("form-feedback");
   const copyEmailBtn = document.getElementById("copy-email-btn");
 
   let galleryItems = [];
   let currentColCount = getColumnCount();
   let lightboxPos = 0;
-  let isSubmitting = false;
 
   // ---------- Folder Discovery & Image Loading ----------
   function getColumnCount() {
@@ -549,166 +541,6 @@
 
   copyEmailBtn?.addEventListener("click", () => {
     copyToClipboard(CONTACT_EMAIL, copyEmailBtn, "Copy Email", "Copied!");
-  });
-
-  // ---------- Contact Form -> whazorz.design@gmail.com ----------
-  function showFormFeedback(kind, titleText, descText, focusEl = null) {
-    formFeedback.hidden = false;
-    formFeedback.className = `form-feedback ${kind === "success" ? "is-success" : "is-error"}`;
-    formFeedback.textContent = "";
-
-    const titleEl = document.createElement("span");
-    titleEl.className = "feedback-title";
-    titleEl.textContent = titleText;
-
-    const descEl = document.createElement("p");
-    descEl.className = "feedback-desc";
-    descEl.textContent = descText;
-
-    formFeedback.appendChild(titleEl);
-    formFeedback.appendChild(descEl);
-
-    if (focusEl) focusEl.focus();
-  }
-
-  function resolveContactEndpoint() {
-    const configured = CONTACT_ENDPOINT.trim();
-    if (configured) return configured;
-
-    const host = window.location.hostname;
-    if (host === "localhost" || host === "127.0.0.1") {
-      return "/api/contact";
-    }
-    return "";
-  }
-
-  contactForm?.addEventListener("submit", async e => {
-    e.preventDefault();
-    if (isSubmitting) return;
-
-    const name = clientNameInput.value.trim();
-    const email = clientEmailInput.value.trim();
-    const designType = designTypeInput.value.trim() || "Design Request";
-    const budgetText = getSelectedBudgetText();
-    const brief = projectBriefInput.value.trim();
-
-    if (!name) {
-      showFormFeedback("error", "Please complete the form", "Enter your name or studio name.", clientNameInput);
-      return;
-    }
-
-    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-    if (!emailValid) {
-      showFormFeedback("error", "Please complete the form", "Enter a valid reply email address.", clientEmailInput);
-      return;
-    }
-
-    if (!brief) {
-      showFormFeedback("error", "Please complete the form", "Describe your design idea or project brief.", projectBriefInput);
-      return;
-    }
-
-    if (window.location.protocol === "file:") {
-      showFormFeedback(
-        "error",
-        "Open via web server to send",
-        "Direct form submission requires an http:// or https:// page rather than a local file:// path."
-      );
-      return;
-    }
-
-    const endpoint = resolveContactEndpoint();
-    if (!endpoint) {
-      showFormFeedback(
-        "error",
-        "Contact backend not configured",
-        `Deploy backend/Code.gs (Google Apps Script) or backend/server.mjs and set CONTACT_ENDPOINT in script.js. You can also email ${CONTACT_EMAIL} directly.`
-      );
-      return;
-    }
-
-    const defaultBtnText = submitBtn ? submitBtn.textContent : "";
-
-    isSubmitting = true;
-    formFeedback.hidden = true;
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Sending Request…";
-    }
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        redirect: "follow",
-        headers: {
-          "Content-Type": "text/plain;charset=utf-8"
-        },
-        body: JSON.stringify({
-          name,
-          email,
-          design_type: designType,
-          budget: budgetText,
-          brief
-        }),
-        signal: controller.signal
-      });
-
-      let data = null;
-      try {
-        data = await response.json();
-      } catch {
-        data = null;
-      }
-
-      const isSuccess = response.ok && data && data.ok === true;
-      if (!isSuccess) {
-        const errMessage = data && typeof data.error === "string" ? data.error.trim() : "";
-        showFormFeedback(
-          "error",
-          "Could not send request",
-          errMessage
-            ? `${errMessage} You can also email ${CONTACT_EMAIL} directly.`
-            : `Unable to send your request right now. Please try again or email ${CONTACT_EMAIL} directly.`
-        );
-        return;
-      }
-
-      showFormFeedback(
-        "success",
-        `Request sent to ${CONTACT_EMAIL}`,
-        `Thank you, ${name}. Your ${designType} request (${budgetText}) has been delivered — expect a reply at ${email}.`
-      );
-
-      clientNameInput.value = "";
-      clientEmailInput.value = "";
-      projectBriefInput.value = "";
-      customBudgetInput.value = "";
-      selectDesignType("poster", true);
-    } catch (err) {
-      if (err && err.name === "AbortError") {
-        showFormFeedback(
-          "error",
-          "Request timed out",
-          `The mail server took too long to respond. Please try again or email ${CONTACT_EMAIL} directly.`
-        );
-      } else {
-        showFormFeedback(
-          "error",
-          "Network error",
-          `Could not reach the mail server. Check your connection and try again, or email ${CONTACT_EMAIL} directly.`
-        );
-      }
-    } finally {
-      clearTimeout(timeoutId);
-      isSubmitting = false;
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = defaultBtnText;
-      }
-    }
   });
 
   // ---------- Init ----------
